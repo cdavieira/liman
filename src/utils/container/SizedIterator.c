@@ -39,10 +39,26 @@ sizedIterator_advance(SizedIterator *it)
     it->idx++;
   }
 }
+
+void
+sizedIterator_retreat(SizedIterator *it)
+{
+  if (it->idx > 0)
+  {
+    it->idx--;
+  }
+}
+
 void *
 sizedIterator_get(SizedIterator *it)
 {
   return !sizedIterator_is_over(it) ? it->elements[it->idx] : NULL;
+}
+
+void *
+sizedIterator_get_next(SizedIterator *it)
+{
+  return sizedIterator_has_next(it) ? it->elements[it->idx + 1] : NULL;
 }
 
 int
@@ -73,5 +89,4 @@ sizedIterator_loop(SizedIterator *it,
     callback(it, data);
     sizedIterator_advance(it);
   }
-  sizedIterator_destroy(it);
 }

@@ -2,6 +2,7 @@
 #include "platform/abort.h"
 #include "platform/log.h"
 #include "platform/mem.h"
+#include "utils/container/SizedIterator.h"
 #include "utils/container/Vector.h"
 #include "utils/cstr.h"
 #include "utils/types/String.h"
@@ -63,6 +64,7 @@ static int posParam_pre_process_check(PositionalParam *param);
 static void posParam_process(PositionalParam *param);
 static void
 posParam_print(PositionalParam *param, const char *executable, int is_default);
+static int posParam_process_callback(SizedIterator *it, void *data);
 
 static enum ArgFormat parsedArg_infer_type(const char *s);
 static char *parsedArg_parse_key(char *token);
@@ -331,6 +333,88 @@ posParam_is_value(const char *s)
   return s && (strlen(s) > 0) && s[0] != '-';
 }
 
+static int
+posParam_process_callback(SizedIterator *it, void *data)
+{
+  char *raw_token = (char *)sizedIterator_get(it);
+  if (!raw_token)
+  {
+    return 0;
+  }
+
+  struct ParsedArg *parsedArg = parsedArg_from_str(raw_token);
+  if (!parsedArg->key)
+  {
+    parsedArg = parsedArg_destroy(parsedArg);
+    return 0;
+  }
+
+  PositionalParam *param = data;
+  Arg *token_arg =
+      vector_search(param->args, parsedArg, posParam_search_handler);
+  if (!token_arg)
+  {
+    log_warning("Unregistered token %s", raw_token);
+    parsedArg = parsedArg_destroy(parsedArg);
+    return 0;
+  }
+
+  switch (token_arg->argtype)
+  {
+  case ARG_TYPE_OPTARG:
+    if (parsedArg->value == NULL)
+    {
+      char *optional_value = NULL;
+      if (sizedIterator_has_next(it))
+      {
+        optional_value = (char *)sizedIterator_get_next(it);
+      }
+      if (posParam_is_value(optional_value))
+      {
+        parsedArg->value = mem_salloc(optional_value);
+        sizedIterator_advance(it);
+      }
+    }
+    param->handler(token_arg->shortopt, parsedArg->value, param->data);
+    parsedArg = parsedArg_destroy(parsedArg);
+    break;
+  case ARG_TYPE_ARG:
+    if (parsedArg->value == NULL)
+    {
+      if (sizedIterator_has_next(it))
+      {
+        parsedArg->value = mem_salloc((char *)sizedIterator_get_next(it));
+        sizedIterator_advance(it);
+      }
+    }
+    if (parsedArg->value == NULL)
+    {
+      log_error("Missing argument for param '%c'", token_arg->shortopt);
+      parsedArg = parsedArg_destroy(parsedArg);
+      abort_fast();
+    }
+    if (!posParam_is_value(parsedArg->value))
+    {
+      log_error("Invalid argument for param '%c'", token_arg->shortopt);
+      parsedArg = parsedArg_destroy(parsedArg);
+      abort_fast();
+    }
+    param->handler(token_arg->shortopt, parsedArg->value, param->data);
+    parsedArg = parsedArg_destroy(parsedArg);
+    break;
+  case ARG_TYPE_NOARG:
+    param->handler(token_arg->shortopt, NULL, param->data);
+    parsedArg = parsedArg_destroy(parsedArg);
+    break;
+  default:
+    log_error("Unknown arg type", NULL);
+    parsedArg = parsedArg_destroy(parsedArg);
+    abort_fast();
+  }
+
+  return 0;
+}
+
 static void
 posParam_process(PositionalParam *param)
 {
@@ -339,84 +423,10 @@ posParam_process(PositionalParam *param)
     return;
   }
 
-  char *raw_token;
-  Arg *token_arg;
-  for (int i = 0; i < param->argc; i++)
-  {
-    raw_token = param->argv[i];
-    if (!raw_token)
-    {
-      continue;
-    }
-
-    struct ParsedArg *parsedArg = parsedArg_from_str(raw_token);
-    if (!parsedArg->key)
-    {
-      parsedArg = parsedArg_destroy(parsedArg);
-      continue;
-    }
-
-    token_arg = vector_search(param->args, parsedArg, posParam_search_handler);
-    if (!token_arg)
-    {
-      log_warning("Unregistered token %s", raw_token);
-      parsedArg = parsedArg_destroy(parsedArg);
-      continue;
-    }
-
-    switch (token_arg->argtype)
-    {
-    case ARG_TYPE_OPTARG:
-      if (parsedArg->value == NULL)
-      {
-        char *optional_value = NULL;
-        if ((i + 1) < param->argc)
-        {
-          optional_value = param->argv[i + 1];
-        }
-        if (posParam_is_value(optional_value))
-        {
-          parsedArg->value = mem_salloc(optional_value);
-          i++;
-        }
-      }
-      param->handler(token_arg->shortopt, parsedArg->value, param->data);
-      parsedArg = parsedArg_destroy(parsedArg);
-      break;
-    case ARG_TYPE_ARG:
-      if (parsedArg->value == NULL)
-      {
-        if ((i + 1) < param->argc)
-        {
-          parsedArg->value = mem_salloc(param->argv[i + 1]);
-          i++;
-        }
-      }
-      if (parsedArg->value == NULL)
-      {
-        log_error("Missing argument for param '%c'", token_arg->shortopt);
-        parsedArg = parsedArg_destroy(parsedArg);
-        abort_fast();
-      }
-      if (!posParam_is_value(parsedArg->value))
-      {
-        log_error("Invalid argument for param '%c'", token_arg->shortopt);
-        parsedArg = parsedArg_destroy(parsedArg);
-        abort_fast();
-      }
-      param->handler(token_arg->shortopt, parsedArg->value, param->data);
-      parsedArg = parsedArg_destroy(parsedArg);
-      break;
-    case ARG_TYPE_NOARG:
-      param->handler(token_arg->shortopt, NULL, param->data);
-      parsedArg = parsedArg_destroy(parsedArg);
-      break;
-    default:
-      log_error("Unknown arg type", NULL);
-      parsedArg = parsedArg_destroy(parsedArg);
-      abort_fast();
-    }
-  }
+  SizedIterator *it = sizedIterator_new();
+  sizedIterator_set(it, (void **)param->argv, param->argc);
+  sizedIterator_loop(it, posParam_process_callback, (void *)param);
+  it = sizedIterator_destroy(it);
 }
 
 static void

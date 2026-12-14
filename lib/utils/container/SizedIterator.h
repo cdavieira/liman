@@ -12,7 +12,11 @@ void sizedIterator_set(SizedIterator *it, void **elements, size_t sz);
 
 void sizedIterator_advance(SizedIterator *it);
 
+void sizedIterator_retreat(SizedIterator *it);
+
 void *sizedIterator_get(SizedIterator *it);
+
+void *sizedIterator_get_next(SizedIterator *it);
 
 int sizedIterator_has_next(SizedIterator *it);
 
