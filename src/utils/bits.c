@@ -3,13 +3,13 @@
 unsigned char
 bits_get_char_bit(char c, unsigned char index)
 {
-  return (c >> (index & 7)) & 1;
+  return index > 7 ? 0 : (c >> index) & 1;
 }
 
 unsigned char
 bits_get_size_bit(size_t n, int index)
 {
-  return (n >> (index & 63)) & 1;
+  return index > 63 || index < 0 ? 0 : (n >> index) & 1;
 }
 
 size_t

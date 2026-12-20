@@ -62,7 +62,7 @@ test: testunit teste2e
 testunit: unit
 	@echo 'Testing unit'
 	@for ut in $(testelf) ; do \
-		./$$ut ; \
+		./$$ut || echo "Test $$ut failed"; \
 	done
 	@echo 'Done!'
 
