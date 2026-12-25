@@ -59,19 +59,19 @@ byteFreq_destroy(ByteFrequency *f)
 }
 
 unsigned
-byteFreq_get_byte(ByteFrequency *bf, unsigned ch)
+byteFreq_get_byte(const ByteFrequency *bf, unsigned ch)
 {
   return bf ? bf[ch].byte : '\0';
 }
 
 size_t
-byteFreq_get_count(ByteFrequency *bf, unsigned ch)
+byteFreq_get_count(const ByteFrequency *bf, unsigned ch)
 {
   return bf ? bf[ch].count : 0;
 }
 
 size_t
-byteFreq_get_total_bytes(ByteFrequency *bf)
+byteFreq_get_total_bytes(const ByteFrequency *bf)
 {
   size_t total = 0;
 

@@ -55,8 +55,11 @@ filenameBuilder_from_filename(const char *filename)
   if (basename)
   {
     builder->basename = basename;
-    basename--;
-    *basename = '\0';
+    if (basename > copy)
+    {
+      basename--;
+      *basename = '\0';
+    }
     builder->path = copy;
   }
   else
@@ -69,15 +72,16 @@ filenameBuilder_from_filename(const char *filename)
 }
 
 FilenameParts
-filenameBuilder_drain(FilenameBuilder *builder)
+filenameBuilder_drain(FilenameBuilder **_builder)
 {
+  FilenameBuilder *builder = *_builder;
   FilenameParts parts = {
       .pathType = file_infer_type(builder->copy),
       .filename = builder->basename ? mem_salloc(builder->basename) : NULL,
       .extension = builder->extension ? mem_salloc(builder->extension) : NULL,
       .path = builder->path ? mem_salloc(builder->path) : NULL,
   };
-  filenameBuilder_destroy(builder);
+  *_builder = filenameBuilder_destroy(builder);
   return parts;
 }
 

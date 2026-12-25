@@ -52,7 +52,7 @@ liman_build_compressed_filename(const char *inputfile)
   char *filename = NULL;
 
   FilenameBuilder *b = filenameBuilder_from_filename(inputfile);
-  FilenameParts parts = filenameBuilder_drain(b);
+  FilenameParts parts = filenameBuilder_drain(&b);
 
   String *t = string_new();
   string_append(t, parts.extension);
@@ -100,7 +100,7 @@ liman_get_inspect_filename(const char *inputfile,
 
   FilenameBuilder *b = filenameBuilder_from_filename(inputfile);
 
-  FilenameParts parts = filenameBuilder_drain(b);
+  FilenameParts parts = filenameBuilder_drain(&b);
   parts.extension = mem_free(parts.extension);
   parts.extension = extension;
 

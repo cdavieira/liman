@@ -16,7 +16,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-static HuffmanTree *huffmanAlgorithm(ByteFrequency *f);
+static HuffmanTree *huffmanAlgorithm(const ByteFrequency *f);
 static void liman_print_header(CompHeader *original_header);
 static void liman_print_body(CompReader *reader, const char *outputfile);
 static void liman_print_codes(HuffmanTree *root, const char *outputfile);
@@ -92,7 +92,7 @@ inspect(const char *compfile, const char *outputfile, int opts)
 }
 
 static HuffmanTree *
-huffmanAlgorithm(ByteFrequency *f)
+huffmanAlgorithm(const ByteFrequency *f)
 {
   TreeList *lc = treelist_new();
   int bytes_set_size = byteFreq_get_set_size();

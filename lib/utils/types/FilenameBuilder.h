@@ -13,7 +13,7 @@ typedef struct FilenameParts {
 
 FilenameBuilder *filenameBuilder_new(void);
 FilenameBuilder *filenameBuilder_from_filename(const char *filename);
-FilenameParts filenameBuilder_drain(FilenameBuilder *builder);
+FilenameParts filenameBuilder_drain(FilenameBuilder **builder);
 FilenameBuilder *filenameBuilder_from_parts(FilenameParts parts);
 FilenameBuilder *filenameBuilder_destroy(FilenameBuilder *builder);
 
